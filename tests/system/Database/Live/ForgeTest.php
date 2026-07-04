@@ -88,6 +88,12 @@ final class ForgeTest extends CIUnitTestCase
             $this->markTestSkipped('OCI8 does not support create database.');
         }
 
+        try {
+            $this->forge->dropDatabase('test_forge_database');
+        } catch (DatabaseException $e) {
+            // Ignore if doesn't exist
+        }
+
         $databaseCreated = $this->forge->createDatabase('test_forge_database');
 
         $this->assertTrue($databaseCreated);
@@ -100,6 +106,12 @@ final class ForgeTest extends CIUnitTestCase
         }
 
         $dbName = 'test_com.sitedb.web';
+
+        try {
+            $this->forge->dropDatabase($dbName);
+        } catch (DatabaseException $e) {
+            // Ignore if doesn't exist
+        }
 
         $databaseCreated = $this->forge->createDatabase($dbName);
 
@@ -182,6 +194,12 @@ final class ForgeTest extends CIUnitTestCase
         }
         if ($this->db->DBDriver === 'SQLite3') {
             $this->markTestSkipped('SQLite3 requires file path to drop database');
+        }
+
+        try {
+            $this->forge->createDatabase('test_forge_database');
+        } catch (DatabaseException $e) {
+            // Ignore if exists
         }
 
         $databaseDropped = $this->forge->dropDatabase('test_forge_database');
