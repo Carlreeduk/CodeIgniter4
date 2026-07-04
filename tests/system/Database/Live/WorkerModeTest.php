@@ -27,7 +27,6 @@ final class WorkerModeTest extends CIUnitTestCase
 {
     use DatabaseTestTrait;
 
-
     protected function tearDown(): void
     {
         parent::tearDown();

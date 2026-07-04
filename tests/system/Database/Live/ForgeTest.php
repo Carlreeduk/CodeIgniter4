@@ -59,6 +59,7 @@ final class ForgeTest extends CIUnitTestCase
             'user2',
             'forge_test_table_dummy',
         ];
+
         foreach ($tablesToDrop as $table) {
             $this->forge->dropTable($table, true);
         }

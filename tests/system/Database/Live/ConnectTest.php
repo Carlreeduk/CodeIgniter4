@@ -52,14 +52,13 @@ final class ConnectTest extends CIUnitTestCase
         $this->setPrivateProperty(Database::class, 'instances', []);
     }
 
-
     public function testConnectWithMultipleCustomGroups(): void
     {
         $this->group1['DBPrefix'] = uniqid('g1_', true);
         $this->group2['DBPrefix'] = uniqid('g2_', true);
 
         // We should have our test database connection already.
-        $instances = $this->getPrivateProperty(Database::class, 'instances');
+        $instances    = $this->getPrivateProperty(Database::class, 'instances');
         $initialCount = count($instances);
 
         $db1 = Database::connect($this->group1);
