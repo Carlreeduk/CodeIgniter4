@@ -91,7 +91,7 @@ final class ForgeTest extends CIUnitTestCase
 
         try {
             $this->forge->dropDatabase('test_forge_database');
-        } catch (DatabaseException $e) {
+        } catch (DatabaseException) {
             // Ignore if doesn't exist
         }
 
@@ -110,7 +110,7 @@ final class ForgeTest extends CIUnitTestCase
 
         try {
             $this->forge->dropDatabase($dbName);
-        } catch (DatabaseException $e) {
+        } catch (DatabaseException) {
             // Ignore if doesn't exist
         }
 
@@ -199,7 +199,7 @@ final class ForgeTest extends CIUnitTestCase
 
         try {
             $this->forge->createDatabase('test_forge_database');
-        } catch (DatabaseException $e) {
+        } catch (DatabaseException) {
             // Ignore if exists
         }
 
