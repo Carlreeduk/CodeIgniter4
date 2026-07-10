@@ -59,11 +59,6 @@ class CodeIgniter
     public const CI_VERSION = '4.7.5-dev';
 
     /**
-     * Spoofable HTTP methods
-     */
-    private const SPOOFABLE_METHODS = [Method::PUT, Method::PATCH, Method::DELETE];
-
-    /**
      * App startup time.
      *
      * @var float|null
@@ -227,7 +222,7 @@ class CodeIgniter
             return;
         }
 
-        $csp = Services::csp();
+        $csp = service('csp');
         if ($csp->enabled()) {
             RichRenderer::$js_nonce  = $csp->getScriptNonce();
             RichRenderer::$css_nonce = $csp->getStyleNonce();
@@ -467,14 +462,14 @@ class CodeIgniter
             return $this->response->setStatusCode(405)->setBody('Method Not Allowed');
         }
 
+        $routeFilters = $this->tryToRouteIt($routes);
+
         // $uri is URL-encoded.
         $uri = $this->request->getPath();
 
-        $routeFilters = $this->tryToRouteIt($routes, $uri);
-
         if ($this->enableFilters) {
             /** @var Filters $filters */
-            $filters = Services::filters();
+            $filters = service('filters');
 
             // If any filters were specified within the routes file,
             // we need to ensure it's active for the current request
@@ -540,7 +535,7 @@ class CodeIgniter
 
         if ($this->enableFilters) {
             /** @var Filters $filters */
-            $filters = Services::filters();
+            $filters = service('filters');
             $filters->setResponse($this->response);
 
             // Run "after" filters
@@ -678,7 +673,7 @@ class CodeIgniter
             Services::createRequest($this->config);
         }
 
-        $this->request = Services::request();
+        $this->request = service('request');
 
         $this->spoofRequestMethod();
     }
@@ -841,19 +836,19 @@ class CodeIgniter
      *
      * @throws RedirectException
      */
-    protected function tryToRouteIt(?RouteCollectionInterface $routes = null, ?string $uri = null)
+    protected function tryToRouteIt(?RouteCollectionInterface $routes = null)
     {
         $this->benchmark->start('routing');
 
         if (! $routes instanceof RouteCollectionInterface) {
-            $routes = Services::routes()->loadRoutes();
+            $routes = service('routes')->loadRoutes();
         }
 
         // $routes is defined in Config/Routes.php
         $this->router = Services::router($routes, $this->request);
 
         // $uri is URL-encoded.
-        $uri ??= $this->request->getPath();
+        $uri = $this->request->getPath();
 
         $this->outputBufferingStart();
 
@@ -896,7 +891,7 @@ class CodeIgniter
         $this->benchmark->start('controller');
         $this->benchmark->start('controller_constructor');
 
-        // Is it routed to a Closure? Use instanceof — faster than is_object() + ::class string check.
+        // Is it routed to a Closure?
         if ($this->controller instanceof Closure) {
             $controller = $this->controller;
 
@@ -1088,8 +1083,7 @@ class CodeIgniter
         if (! $this->isWeb()) {
             return;
         }
-        // Ignore AJAX requests. Use instanceof instead of method_exists() — faster
-        // since CLIRequest never has isAJAX(), only IncomingRequest does.
+        // Ignore AJAX requests
         if ($this->request instanceof IncomingRequest && $this->request->isAJAX()) {
             return;
         }
@@ -1140,7 +1134,7 @@ class CodeIgniter
         }
 
         // Only allows PUT, PATCH, DELETE
-        if (in_array($method, self::SPOOFABLE_METHODS, true)) {
+        if (in_array($method, [Method::PUT, Method::PATCH, Method::DELETE], true)) {
             $this->request = $this->request->setMethod($method);
         }
     }
