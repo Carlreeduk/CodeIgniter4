@@ -69,9 +69,7 @@ final class MigrationRunnerTest extends CIUnitTestCase
     {
         parent::tearDown();
 
-        // To delete data with `$this->regressDatabase()`, set it true.
-        $this->migrate = true;
-        $this->regressDatabase();
+        $this->resetTables();
     }
 
     public function testLoadsDefaultDatabaseWhenNoneSpecified(): void
