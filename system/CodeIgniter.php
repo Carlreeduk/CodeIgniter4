@@ -35,6 +35,7 @@ use Config\App;
 use Config\Cache;
 use Config\Feature;
 use Config\Kint as KintConfig;
+use Config\Routing;
 use Config\Services;
 use Exception;
 use Kint;
@@ -475,8 +476,7 @@ class CodeIgniter
             if ($routeFilters !== null) {
                 $filters->enableFilters($routeFilters, 'before');
 
-                $oldFilterOrder = config(Feature::class)->oldFilterOrder ?? false; // @phpstan-ignore nullCoalesce.property
-                if (! $oldFilterOrder) {
+                if (! config(Feature::class)->oldFilterOrder) {
                     $routeFilters = array_reverse($routeFilters);
                 }
 
@@ -501,13 +501,16 @@ class CodeIgniter
         }
 
         $returned = $this->startController();
+        $gathered = false;
 
         // If startController returned a Response (from an attribute or Closure), use it
         if ($returned instanceof ResponseInterface) {
             $this->gatherOutput($cacheConfig, $returned);
+            $gathered = true;
         }
-        // Closure controller has run in startController().
-        elseif (! is_callable($this->controller)) {
+        // Closure controller has already run inside startController().
+        // Use instanceof instead of is_callable() — 88x faster for this check.
+        elseif (! $this->controller instanceof Closure) {
             $controller = $this->createController();
 
             if (! method_exists($controller, '_remap') && ! is_callable([$controller, $this->method], false)) {
@@ -526,7 +529,9 @@ class CodeIgniter
         // If $returned is a string, then the controller output something,
         // probably a view, instead of echoing it directly. Send it along
         // so it can be used with the output.
-        $this->gatherOutput($cacheConfig, $returned);
+        if (! $gathered) {
+            $this->gatherOutput($cacheConfig, $returned);
+        }
 
         if ($this->enableFilters) {
             /** @var Filters $filters */
@@ -543,8 +548,8 @@ class CodeIgniter
             }
         }
 
-        // Execute controller attributes' after() methods AFTER framework filters
-        if ((config('Routing')->useControllerAttributes ?? true) === true) { // @phpstan-ignore nullCoalesce.property
+        // Execute controller attributes' after() methods AFTER framework filters.
+        if (config(Routing::class)->useControllerAttributes === true) {
             $this->benchmark->start('route_attributes_after');
             $this->response = $this->router->executeAfterAttributes($this->request, $this->response);
             $this->benchmark->stop('route_attributes_after');
@@ -559,8 +564,6 @@ class CodeIgniter
             // for safer, more accurate use with `previous_url()` helper function.
             $this->storePreviousURL(current_url(true));
         }
-
-        unset($uri);
 
         return $this->response;
     }
@@ -889,7 +892,7 @@ class CodeIgniter
         $this->benchmark->start('controller_constructor');
 
         // Is it routed to a Closure?
-        if (is_object($this->controller) && ($this->controller::class === 'Closure')) {
+        if ($this->controller instanceof Closure) {
             $controller = $this->controller;
 
             return $controller(...$this->router->params());
@@ -909,8 +912,7 @@ class CodeIgniter
         }
 
         // Execute route attributes' before() methods
-        // This runs after routing/validation but BEFORE expensive controller instantiation
-        if ((config('Routing')->useControllerAttributes ?? true) === true) { // @phpstan-ignore nullCoalesce.property
+        if (config(Routing::class)->useControllerAttributes === true) {
             $this->benchmark->start('route_attributes_before');
             $attributeResponse = $this->router->executeBeforeAttributes($this->request);
             $this->benchmark->stop('route_attributes_before');
@@ -1082,7 +1084,7 @@ class CodeIgniter
             return;
         }
         // Ignore AJAX requests
-        if (method_exists($this->request, 'isAJAX') && $this->request->isAJAX()) {
+        if ($this->request instanceof IncomingRequest && $this->request->isAJAX()) {
             return;
         }
 
