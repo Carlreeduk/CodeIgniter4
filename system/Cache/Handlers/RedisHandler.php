@@ -141,7 +141,7 @@ class RedisHandler extends BaseHandler
         }
 
         if ($ttl !== 0) {
-            $this->redis->expireAt($key, Time::now()->getTimestamp() + $ttl);
+            $this->redis->expire($key, $ttl);
         }
 
         return true;
